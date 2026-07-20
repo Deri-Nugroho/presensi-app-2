@@ -236,7 +236,7 @@ RDS membutuhkan DB Subnet Group dengan minimal 2 subnet di 2 Availability Zone b
 2. **Choose a database creation method:** Standard create
 3. **Engine options:** Pilih **MariaDB**
 4. **Edition:** MariaDB 10.11 (atau versi terbaru yang tersedia)
-5. **Template:** Free tier (jika tersedia) atau Production
+5. **Template:** **Sandbox** (hanya template ini yang tersedia di AWS Academy)
 6. Klik **Next**
 
 7. **Settings:**
@@ -297,7 +297,7 @@ Bastion host diperlukan untuk SSH ke backend (karena backend di private subnet).
 
 1. Buka **EC2 Dashboard** → **Instances** → **Launch instances**
 2. **Name:** `bms-bastion`
-3. **AMI:** Ubuntu Server 24.04 LTS
+3. **AMI:** Ubuntu Server 26.04 LTS (Free tier eligible)
 4. **Instance type:** `t3.micro`
 5. **Key pair:** `vockey`
 6. **Network settings:**
@@ -311,23 +311,23 @@ Bastion host diperlukan untuk SSH ke backend (karena backend di private subnet).
 
 ---
 
-### C.3. INSTANCE BACKEND MASTER
+### C.3. INSTANCE BACKEND PRODUCTION
 
-Instance ini akan menjadi "master" untuk kemudian dijadikan AMI untuk instance backend.
+Instance backend langsung di private subnet (hanya 1 instance).
 
 1. Buka **EC2 Dashboard** → **Instances** → **Launch instances**
-2. **Name:** `presensi-backend-master`
-3. **AMI:** Ubuntu Server 24.04 LTS (atau 22.04 LTS)
+2. **Name:** `presensi-backend`
+3. **AMI:** Ubuntu Server 26.04 LTS (Free tier eligible)
 4. **Instance type:** `t3.micro`
 5. **Key pair:** `vockey`
 6. **Network settings:**
    - **VPC:** `bms-vpc`
-   - **Subnet:** `bms-public-1` (sementara di public untuk konfigurasi)
-   - **Auto-assign public IP:** Enable
+   - **Subnet:** `bms-private-1`
+   - **Auto-assign public IP:** Disable (karena di private subnet)
    - **Firewall (security group):** Pilih `bms-ec2-sg`
 7. Klik **Launch instance**
 
-8. **Tunggu instance running** (status: running) dan **catat Public IP**
+8. **Tunggu instance running** dan **catat Private IP**
 
 ---
 
@@ -337,7 +337,7 @@ Instance ini akan menjadi "master" untuk kemudian dijadikan AMI untuk 3 instance
 
 1. Buka **EC2 Dashboard** → **Instances** → **Launch instances**
 2. **Name:** `presensi-frontend-master`
-3. **AMI:** Ubuntu Server 24.04 LTS
+3. **AMI:** Ubuntu Server 26.04 LTS (Free tier eligible)
 4. **Instance type:** `t3.micro`
 5. **Key pair:** `vockey`
 6. **Network settings:**
@@ -353,20 +353,34 @@ Instance ini akan menjadi "master" untuk kemudian dijadikan AMI untuk 3 instance
 
 ## 🔧 BAGIAN D: DEPLOYMENT BACKEND
 
-### D.1. SSH KE BACKEND MASTER
+### D.1. SSH KE BASTION HOST
 
-Dari terminal lokal (langsung karena backend master di public subnet untuk konfigurasi):
+Karena backend di private subnet, SSH via bastion host:
 
 ```bash
 chmod 400 vockey.pem
-ssh -i vockey.pem ubuntu@<BACKEND_MASTER_PUBLIC_IP>
+ssh -i vockey.pem ubuntu@<BASTION_PUBLIC_IP>
 ```
 
 ---
 
-### D.2. INSTALL DEPENDENCIES DI BACKEND
+### D.2. SSH KE BACKEND (DARI BASTION)
 
-Di dalam instance backend master:
+Setelah login ke bastion:
+
+```bash
+ssh -i vockey.pem ubuntu@<BACKEND_PRIVATE_IP>
+```
+
+*Cara cek private IP backend:*
+- Buka EC2 Console → Instances → pilih instance `presensi-backend`
+- Lihat **Private IPv4 address** di tab Details
+
+---
+
+### D.3. INSTALL DEPENDENCIES DI BACKEND
+
+Di dalam instance backend:
 
 ```bash
 # Update system
@@ -384,7 +398,7 @@ sudo systemctl restart apache2
 
 ---
 
-### D.3. DEPLOY BACKEND CODE
+### D.4. DEPLOY BACKEND CODE
 
 ```bash
 # Clone repository
@@ -398,7 +412,7 @@ sudo chmod -R 755 /var/www/html/presensi-app
 
 ---
 
-### D.4. KONFIGURASI BACKEND
+### D.5. KONFIGURASI BACKEND
 
 Edit `backend/konfig.php`:
 
@@ -424,7 +438,7 @@ define('API_SECRET', 'ganti-dengan-string-rahasia-kamu-yang-panjang-dan-unik');
 
 ---
 
-### D.5. KONFIGURASI APACHE UNTUK BACKEND
+### D.6. KONFIGURASI APACHE UNTUK BACKEND
 
 Buat virtual host untuk backend:
 
@@ -460,54 +474,13 @@ sudo systemctl restart apache2
 
 ---
 
-### D.6. TEST BACKEND
+### D.7. TEST BACKEND
 
 ```bash
 curl http://localhost/api/login.php
 ```
 
 Seharusnya mendapat response JSON error (karena belum POST) - ini menandakan backend sudah jalan.
-
----
-
-### D.7. BUAT AMI DARI BACKEND MASTER
-
-Setelah backend terkonfigurasi dengan benar:
-
-1. Buka **EC2 Console** → **Instances**
-2. Pilih instance `presensi-backend-master`
-3. **Actions** → **Image and templates** → **Create image**
-4. Isi:
-   - **Image name:** `ami-presensi-backend`
-   - **Image description:** AMI untuk Backend Presensi App
-   - **No reboot:** (opsional, centang jika ingin tanpa reboot)
-5. Klik **Create image**
-
-6. **Tunggu AMI selesai** (status: available) di menu **AMIs**
-
----
-
-### D.8. LAUNCH INSTANCE BACKEND PRODUCTION
-
-Setelah AMI backend ready:
-
-1. Buka **EC2 Console** → **Instances** → **Launch instances**
-2. **Name:** `presensi-backend-prod`
-3. **AMI:** Pilih `ami-presensi-backend`
-4. **Instance type:** `t3.micro`
-5. **Key pair:** `vockey`
-6. **Network settings:**
-   - **VPC:** `bms-vpc`
-   - **Subnet:** `bms-private-1`
-   - **Auto-assign public IP:** Disable (karena di private subnet)
-   - **Firewall (security group):** Pilih `bms-ec2-sg`
-7. Klik **Launch instance**
-
-8. **Tunggu instance running** dan **catat Private IP**
-
-9. **Hapus instance backend master** (opsional, untuk menghemat biaya):
-   - Pilih instance `presensi-backend-master`
-   - **Actions** → **Terminate instance**
 
 ---
 
