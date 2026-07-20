@@ -34,18 +34,12 @@
 1. Buka **VPC Dashboard** → **Your VPCs** → **Create VPC**
 2. Isi konfigurasi:
    - **Name tag:** `bms-vpc`
-   - **IPv4 CIDR block:** `10.11.0.0/22`
+   - **IPv4 CIDR block:** `10.11.0.0/21`
 3. Klik **Create VPC**
 
-4. **Tambah Secondary CIDR (PENTING):**
-   - Pilih VPC `bms-vpc` → **Actions** → **Edit CIDRs**
-   - Klik **Add IPv4 CIDR**
-   - Masukkan: `10.11.4.0/22`
-   - Klik **Save**
-   
-   *Ini menambah range IP dari `10.11.4.0` sampai `10.11.7.255` untuk subnet tambahan.*
+   *CIDR /21 menyediakan 2048 IP (10.11.0.0 - 10.11.7.255) yang cukup untuk 5 subnet.*
 
-5. **Aktifkan DNS Settings:**
+4. **Aktifkan DNS Settings:**
    - Pilih VPC `bms-vpc` → **Actions** → **Edit VPC settings**
    - Centang:
      - ✅ Enable DNS resolution
