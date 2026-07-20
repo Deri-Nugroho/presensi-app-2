@@ -460,7 +460,8 @@ define('DB_USER', 'admin');
 define('DB_PASS', 'P4ssw0rd'); // Sesuaikan dengan password RDS
 
 // Kunci rahasia pembuat/pemvalidasi token login
-define('API_SECRET', 'ganti-dengan-string-rahasia-kamu-yang-panjang-dan-unik');
+// Contoh: 'BmS@2026#Pr3s3nsi!App$S3cr3tK3y&XyZ*987654321'
+define('API_SECRET', 'BmS@2026#Pr3s3nsi!App$S3cr3tK3y&XyZ*987654321');
 ```
 
 **PENTING:** Ganti `DB_HOST` dengan endpoint RDS yang dicatat sebelumnya.
