@@ -280,14 +280,25 @@ RDS membutuhkan DB Subnet Group dengan minimal 2 subnet di 2 Availability Zone b
 
 ### C.1. KEY PAIR
 
-Jika belum memiliki key pair:
+**Untuk AWS Academy Learner Lab:**
 
-1. Buka **EC2 Dashboard** → **Key Pairs** → **Create key pair**
-2. **Name:** `vockey`
-3. **Key pair type:** RSA
-4. **Private key file format:** .pem
-5. Klik **Create key pair**
-6. **File .pem akan otomatis di-download** - simpan di tempat aman
+SSH key disediakan otomatis oleh AWS Academy. Ikuti langkah ini:
+
+1. Di panel AWS Academy Learner Lab (sebelah kanan), cari bagian **SSH key**
+2. Klik **Show** untuk melihat isi private key
+3. Copy seluruh isi private key (mulai dari `-----BEGIN RSA PRIVATE KEY-----` sampai `-----END RSA PRIVATE KEY-----`)
+4. Simpan ke file di local machine:
+   ```bash
+   nano vockey.pem
+   # Paste isi private key
+   # Save dengan Ctrl+O, Enter, lalu Ctrl+X
+   chmod 400 vockey.pem
+   ```
+
+**Atau jika ingin download:**
+- Klik **Download PEM** untuk download file .pem
+- Klik **Download PPK** untuk format PuTTY (Windows)
+- Klik **Download URL** untuk download via URL
 
 ---
 
@@ -364,11 +375,26 @@ ssh -i vockey.pem ubuntu@<BASTION_PUBLIC_IP>
 
 ---
 
-### D.2. SSH KE BACKEND (DARI BASTION)
+### D.2. UPLOAD KEY PAIR KE BASTION HOST
+
+File key pair perlu ada di bastion host untuk SSH ke backend.
+
+**Dari terminal local machine:**
+
+```bash
+scp -i vockey.pem vockey.pem ubuntu@<BASTION_PUBLIC_IP>:~/
+```
+
+Atau setelah login ke bastion, bisa juga copy-paste isi file key pair.
+
+---
+
+### D.3. SSH KE BACKEND (DARI BASTION)
 
 Setelah login ke bastion:
 
 ```bash
+chmod 400 vockey.pem
 ssh -i vockey.pem ubuntu@<BACKEND_PRIVATE_IP>
 ```
 
@@ -378,7 +404,7 @@ ssh -i vockey.pem ubuntu@<BACKEND_PRIVATE_IP>
 
 ---
 
-### D.3. INSTALL DEPENDENCIES DI BACKEND
+### D.4. INSTALL DEPENDENCIES DI BACKEND
 
 Di dalam instance backend:
 
@@ -398,26 +424,29 @@ sudo systemctl restart apache2
 
 ---
 
-### D.4. DEPLOY BACKEND CODE
+### D.5. DEPLOY BACKEND CODE
 
 ```bash
 # Clone repository
 cd /var/www/html
-sudo git clone https://github.com/paknux/presensi-app.git
+sudo git clone https://github.com/Deri-Nugroho/presensi-app-2.git
 
 # Set permissions
-sudo chown -R www-data:www-data /var/www/html/presensi-app
-sudo chmod -R 755 /var/www/html/presensi-app
+sudo chown -R www-data:www-data /var/www/html/presensi-app-2
+sudo chmod -R 755 /var/www/html/presensi-app-2
+
+# Masuk ke folder backend
+cd /var/www/html/presensi-app-2/backend
 ```
 
 ---
 
-### D.5. KONFIGURASI BACKEND
+### D.6. KONFIGURASI BACKEND
 
 Edit `backend/konfig.php`:
 
 ```bash
-sudo nano /var/www/html/presensi-app/backend/konfig.php
+sudo nano /var/www/html/presensi-app-2/backend/konfig.php
 ```
 
 Ubah menjadi:
@@ -438,7 +467,7 @@ define('API_SECRET', 'ganti-dengan-string-rahasia-kamu-yang-panjang-dan-unik');
 
 ---
 
-### D.6. KONFIGURASI APACHE UNTUK BACKEND
+### D.7. KONFIGURASI APACHE UNTUK BACKEND
 
 Buat virtual host untuk backend:
 
@@ -451,9 +480,9 @@ Isi dengan:
 ```apache
 <VirtualHost *:80>
     ServerAdmin admin@localhost
-    DocumentRoot /var/www/html/presensi-app/backend
+    DocumentRoot /var/www/html/presensi-app-2/backend
     
-    <Directory /var/www/html/presensi-app/backend>
+    <Directory /var/www/html/presensi-app-2/backend>
         Options Indexes FollowSymLinks
         AllowOverride All
         Require all granted
@@ -474,13 +503,15 @@ sudo systemctl restart apache2
 
 ---
 
-### D.7. TEST BACKEND
+### D.8. TEST BACKEND
 
 ```bash
 curl http://localhost/api/login.php
 ```
 
 Seharusnya mendapat response JSON error (karena belum POST) - ini menandakan backend sudah jalan.
+
+*Catatan: Pastikan sudah berada di folder `/var/www/html/presensi-app-2/backend` saat testing, atau gunakan path lengkap.*
 
 ---
 
@@ -521,11 +552,14 @@ sudo systemctl restart apache2
 ```bash
 # Clone repository
 cd /var/www/html
-sudo git clone https://github.com/paknux/presensi-app.git
+sudo git clone https://github.com/Deri-Nugroho/presensi-app-2.git
 
 # Set permissions
-sudo chown -R www-data:www-data /var/www/html/presensi-app
-sudo chmod -R 755 /var/www/html/presensi-app
+sudo chown -R www-data:www-data /var/www/html/presensi-app-2
+sudo chmod -R 755 /var/www/html/presensi-app-2
+
+# Masuk ke folder frontend
+cd /var/www/html/presensi-app-2/frontend
 ```
 
 ---
@@ -535,7 +569,7 @@ sudo chmod -R 755 /var/www/html/presensi-app
 Edit `frontend/konfig.php`:
 
 ```bash
-sudo nano /var/www/html/presensi-app/frontend/konfig.php
+sudo nano /var/www/html/presensi-app-2/frontend/konfig.php
 ```
 
 Ubah menjadi:
@@ -544,7 +578,7 @@ Ubah menjadi:
 <?php
 // Alamat backend API yang dipanggil frontend
 // Ganti dengan private IP backend production
-define('API_BASE_URL', 'http://<BACKEND_PRIVATE_IP>/presensi-app/backend/api');
+define('API_BASE_URL', 'http://<BACKEND_PRIVATE_IP>/presensi-app-2/backend/api');
 ```
 
 **PENTING:** Ganti `<BACKEND_PRIVATE_IP>` dengan private IP instance backend production yang dicatat sebelumnya.
@@ -564,9 +598,9 @@ Isi dengan:
 ```apache
 <VirtualHost *:80>
     ServerAdmin admin@localhost
-    DocumentRoot /var/www/html/presensi-app/frontend
+    DocumentRoot /var/www/html/presensi-app-2/frontend
     
-    <Directory /var/www/html/presensi-app/frontend>
+    <Directory /var/www/html/presensi-app-2/frontend>
         Options Indexes FollowSymLinks
         AllowOverride All
         Require all granted
@@ -594,6 +628,8 @@ curl http://localhost/login.php
 ```
 
 Seharusnya mendapat response HTML halaman login.
+
+*Catatan: Pastikan sudah berada di folder `/var/www/html/presensi-app-2/frontend` saat testing, atau gunakan path lengkap.*
 
 ---
 
